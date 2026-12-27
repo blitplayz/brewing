@@ -1,0 +1,200 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Minecraft – Brauwerkstatt</title>
+<style>
+:root{
+ --bg:#111820;--surface:#1b2732;--surface2:#243442;--border:#405465;
+ --text:#f4f7f9;--muted:#c0ccd5;--green:#75c85a;--green2:#4f9b3c;
+ --gold:#e8c66d;--shadow:0 18px 48px #0007;
+}
+*{box-sizing:border-box}
+body{
+ margin:0;min-height:100vh;color:var(--text);
+ background:radial-gradient(ellipse at 50% -15%,#35516a 0,transparent 45%),
+ linear-gradient(145deg,#111820,#18232d 55%,#101820);
+ font-family:Inter,ui-sans-serif,system-ui,-apple-system,"Segoe UI",Arial,sans-serif;
+ font-size:16px;line-height:1.5;
+}
+button,input{font:inherit}
+.top{max-width:1100px;margin:0 auto;padding:34px 18px 20px;text-align:center}
+h1{font-size:clamp(27px,4vw,40px);line-height:1.15;margin:0 0 10px;font-weight:850;letter-spacing:-.04em;color:#fff}
+.top p{margin:0;color:#d3dfe7;font-size:16px}
+.wrap{max-width:1100px;margin:auto;padding:14px 18px 48px}
+.game-panel{background:linear-gradient(145deg,#202e39,#18232d);color:var(--text);border:1px solid #526879;border-radius:18px;box-shadow:var(--shadow);padding:22px}
+.toolbar{display:flex;align-items:center;justify-content:space-between;gap:14px;margin-bottom:18px;flex-wrap:wrap}
+.panel-title{font-size:20px;margin:0;font-weight:800;letter-spacing:-.02em}
+.search{width:min(340px,100%);padding:12px 14px;background:#101a23;border:1px solid #536a7a;border-radius:10px;outline:none;color:#fff;font-size:15px}
+.search::placeholder{color:#aebdc8}
+.search:focus{border-color:#8acb6d;box-shadow:0 0 0 3px #75c85a25}
+.count{font-size:13px;color:#d3dfe7;font-weight:700}
+.grid{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:12px}
+.card{
+ min-height:145px;background:linear-gradient(160deg,#2d4050,#22313d);
+ border:1px solid #536a7a;border-radius:13px;display:flex;flex-direction:column;
+ align-items:center;justify-content:center;gap:9px;padding:13px 8px;color:#fff;
+ cursor:pointer;transition:transform .16s,border-color .16s,background .16s,box-shadow .16s;
+}
+.card:hover{transform:translateY(-3px);border-color:#8acb6d;background:#354b58;box-shadow:0 8px 20px #0004}
+.card:focus-visible,.mcbtn:focus-visible,.close:focus-visible{outline:3px solid #f1d47e;outline-offset:3px}
+.card:active{transform:translateY(0)}
+.card-name{font-size:14px;line-height:1.3;text-align:center;font-weight:750}
+.slot-icon{width:60px;height:60px;display:grid;place-items:center;position:relative;background:#17232d;border:1px solid #536a7a;border-radius:10px}
+.slot-icon img{width:46px;height:46px;object-fit:contain;image-rendering:pixelated;filter:drop-shadow(0 3px 3px #0008)}
+.slot-icon .emoji{font-size:34px;display:none}
+.tint{position:absolute;width:11px;height:11px;right:5px;bottom:5px;border:1px solid #fff;border-radius:50%;box-shadow:0 0 8px #000;background:var(--tint)}
+.no-results{grid-column:1/-1;text-align:center;padding:36px;color:#d3dfe7}
+.hint{font-size:13px;color:#c0ccd5;margin:16px 0 0}
+footer{text-align:center;color:#aebdc8;font-size:13px;margin-top:20px}
+.overlay{position:fixed;inset:0;background:#050b11c9;display:none;align-items:center;justify-content:center;padding:16px;z-index:10;backdrop-filter:blur(5px)}
+.overlay.open{display:flex}
+.modal{
+ width:min(660px,100%);max-height:92vh;overflow:auto;
+ background:linear-gradient(145deg,#263744,#1b2832);color:var(--text);
+ border:1px solid #718696;border-radius:18px;box-shadow:0 24px 80px #000b;padding:22px;
+}
+.modal-head{display:flex;align-items:center;justify-content:space-between;gap:12px;border-bottom:1px solid #536a7a;padding-bottom:14px;margin-bottom:16px}
+.modal-head h2{font-size:19px;margin:0;font-weight:800}
+.close{width:38px;height:38px;border:1px solid #617786;background:#344956;color:#fff;border-radius:9px;font-size:23px;cursor:pointer}
+.recipe-summary{display:flex;align-items:center;gap:14px;background:#17232d;border:1px solid #536a7a;border-radius:12px;padding:13px;margin-bottom:16px}
+.recipe-summary .slot-icon{flex-shrink:0;width:66px;height:66px}
+.recipe-summary strong{font-size:17px;display:block;margin-bottom:4px}
+.recipe-summary small{font-size:14px;color:#d1dce4;line-height:1.4}
+.progress{display:flex;gap:6px;margin:14px 0 16px}
+.pip{height:8px;flex:1;background:#101a23;border:1px solid #607483;border-radius:99px}
+.pip.done{background:#83ce64;border-color:#83ce64;box-shadow:0 0 10px #83ce6455}
+.stepbox{background:#17232d;border:1px solid #536a7a;border-radius:13px;min-height:145px;padding:18px;display:flex;align-items:center;gap:17px}
+.step-symbol{width:72px;height:72px;flex:0 0 72px;background:#253744;border:1px solid #607483;border-radius:12px;display:grid;place-items:center}
+.step-symbol img{width:52px;height:52px;object-fit:contain;image-rendering:pixelated}
+.step-symbol .emoji{font-size:36px}
+.step-copy h3{font-size:18px;margin:0 0 7px;color:#fff;font-weight:800}
+.step-copy p{font-size:15px;line-height:1.55;margin:0;color:#e0e8ee}
+.step-number{font-size:12px;color:#b9d9a9;margin-bottom:5px;font-weight:800;letter-spacing:.06em}
+.tip{font-size:13px;line-height:1.45;color:#d7e2e9;margin:13px 0 0}
+.controls{display:flex;justify-content:space-between;gap:10px;margin-top:18px;flex-wrap:wrap}
+.mcbtn{padding:11px 17px;border:1px solid #637a89;background:#344956;color:#fff;border-radius:10px;cursor:pointer;font-size:14px;font-weight:750;transition:background .15s}
+.mcbtn:hover:not(:disabled){background:#425d6d}
+.mcbtn.primary{background:#65a94a;border-color:#8bd36b;color:#fff}
+.mcbtn.primary:hover{background:#76bb57}
+.mcbtn:disabled{opacity:.4;cursor:default}
+.ingredients{display:flex;gap:8px;flex-wrap:wrap;margin-top:14px}
+.ingredient{display:flex;align-items:center;gap:7px;background:#263945;border:1px solid #526a79;border-radius:9px;padding:6px 9px;font-size:13px;color:#f1f5f7}
+.ingredient img{width:25px;height:25px;object-fit:contain;image-rendering:pixelated}
+@media(max-width:850px){.grid{grid-template-columns:repeat(4,minmax(0,1fr))}}
+@media(max-width:620px){.grid{grid-template-columns:repeat(3,minmax(0,1fr))}.wrap{padding:10px 12px 35px}.game-panel{padding:15px}.toolbar{align-items:stretch;flex-direction:column}.search{width:100%}.modal{padding:16px}.stepbox{align-items:flex-start}.step-symbol{width:58px;height:58px;flex-basis:58px}.step-symbol img{width:43px;height:43px}}
+@media(max-width:390px){.grid{grid-template-columns:repeat(2,minmax(0,1fr))}.card{min-height:130px}}
+</style>
+</head>
+<body>
+<header class="top"><h1>✦ MINECRAFT BRAUWERKSTATT ✦</h1><p>Wähle deinen Trank und folge den Brauschritten.</p></header>
+<main class="wrap">
+<section class="game-panel">
+ <div class="toolbar"><h2 class="panel-title">Trank auswählen</h2><input id="search" class="search" placeholder="Trank suchen..." aria-label="Trank suchen"><span class="count" id="count"></span></div>
+ <div class="grid" id="grid"></div>
+ <p class="hint">Tipp: Du kannst bis zu 3 Flaschen gleichzeitig brauen.</p>
+</section>
+<footer>Eine kleine Brauwerkstatt für Minecraft-Alchemisten</footer>
+</main>
+<div class="overlay" id="overlay" role="dialog" aria-modal="true" aria-labelledby="modalTitle">
+ <section class="modal">
+  <div class="modal-head"><h2 id="modalTitle">Brauanleitung</h2><button class="close" id="close" aria-label="Schließen">×</button></div>
+  <div class="recipe-summary"><div id="summaryIcon"></div><div><strong id="summaryName"></strong><small id="summaryEffect"></small></div></div>
+  <div class="progress" id="progress"></div>
+  <div class="stepbox"><div class="step-symbol" id="stepIcon"></div><div class="step-copy"><div class="step-number" id="stepNumber"></div><h3 id="stepTitle"></h3><p id="stepText"></p></div></div>
+  <div class="ingredients" id="ingredients"></div>
+  <p class="tip" id="tip"></p>
+  <div class="controls"><button class="mcbtn" id="back">← Zurück</button><button class="mcbtn primary" id="forward">Weiter →</button></div>
+ </section>
+</div>
+<script>
+const I={
+ water:["Wasserflasche","potion.png","💧"],wart:["Netherwarze","nether_wart.png","🍄"],sugar:["Zucker","sugar.png","🍬"],rabbit:["Hasenpfote","rabbit_foot.png","🐾"],melon:["Glitzernde Melone","glistering_melon_slice.png","🍉"],spider:["Spinnenauge","spider_eye.png","🕷️"],tear:["Ghast-Träne","ghast_tear.png","💧"],magma:["Magmacreme","magma_cream.png","🟠"],fish:["Kugelfisch","pufferfish.png","🐡"],carrot:["Goldene Karotte","golden_carrot.png","🥕"],turtle:["Schildkrötenpanzer","turtle_helmet.png","🐢"],phantom:["Phantomhaut","phantom_membrane.png","🪽"],blaze:["Lohenstaub","blaze_powder.png","🔥"],fermented:["Fermentiertes Spinnenauge","fermented_spider_eye.png","🕸️"],redstone:["Redstone","redstone.png","🔴"],glowstone:["Glowstone-Staub","glowstone_dust.png","✨"],gunpowder:["Schwarzpulver","gunpowder.png","💥"],breath:["Drachenatem","dragon_breath.png","🐉"],stand:["Braustand","brewing_stand.png","⚗️"]
+};
+// id, name, color, effect, brewing chain after water bottle
+const R=[
+["speed","Schnelligkeit","#7cafc6","Du bewegst dich schneller.",["wart","sugar"]],
+["strength","Stärke","#932423","Deine Nahkampfangriffe werden stärker.",["wart","blaze"]],
+["invisibility","Unsichtbarkeit","#7f8392","Du wirst unsichtbar. Deine Rüstung bleibt sichtbar.",["wart","carrot","fermented"]],
+["healing","Heilung","#f82423","Stellt sofort Herzen wieder her.",["wart","melon"]],
+["harming","Schaden","#430a09","Fügt dem Ziel sofort Schaden zu.",["wart","melon","fermented"]],
+["poison","Vergiftung","#4e9331","Vergiftet dein Ziel.",["wart","spider"]],
+["regeneration","Regeneration","#cd5cab","Stellt nach und nach Leben wieder her.",["wart","tear"]],
+["fire","Feuerresistenz","#e49a3a","Schützt vor Feuer und Lava.",["wart","magma"]],
+["water","Wasseratmung","#2e5299","Du kannst unter Wasser atmen.",["wart","fish"]],
+["night","Nachtsicht","#1f1fa1","Du siehst im Dunkeln wie am Tag.",["wart","carrot"]],
+["jump","Sprungkraft","#22ff4c","Du springst höher.",["wart","rabbit"]],
+["slowfall","Sanfter Fall","#f3cfb9","Du fällst langsam und sicher.",["wart","phantom"]],
+["slowness","Langsamkeit","#5a6c81","Dein Ziel bewegt sich langsamer.",["wart","sugar","fermented"]],
+["weakness","Schwäche","#484d48","Schwächt die Nahkampfangriffe deines Ziels.",["fermented"]],
+["turtle","Schildkrötenmeister","#4e6c49","Langsamer, aber widerstandsfähiger.",["wart","turtle"]],
+["longspeed","Lange Schnelligkeit","#7cafc6","Schneller unterwegs – extra lange.",["wart","sugar","redstone"]],
+["longstrength","Lange Stärke","#932423","Stärke für längere Zeit.",["wart","blaze","redstone"]],
+["longinvisibility","Lange Unsichtbarkeit","#7f8392","Bleib noch länger ungesehen.",["wart","carrot","fermented","redstone"]],
+["splashhealing","Wurf-Heilung","#f82423","Wirf die Flasche, um in der Nähe zu heilen.",["wart","melon","gunpowder"]],
+["splashpoison","Wurf-Vergiftung","#4e9331","Wirf die Flasche auf dein Ziel.",["wart","spider","gunpowder"]]
+];
+const recipes=R.map(x=>({id:x[0],name:x[1],color:x[2],effect:x[3],chain:x[4]}));
+let selected=null,step=0;
+const $=id=>document.getElementById(id);
+function tex(file){return "textures/item/"+file}
+function itemNode(key,cls="slot-icon"){
+ const info=I[key]||I.stand, box=document.createElement("span");box.className=cls;
+ const img=document.createElement("img");img.alt=info[0];img.src=tex(info[1]);
+ const emoji=document.createElement("span");emoji.className="emoji";emoji.textContent=info[2];
+ img.onerror=()=>{img.style.display="none";emoji.style.display="block"};
+ box.append(img,emoji);return box;
+}
+function potionNode(color){
+ const box=document.createElement("span");box.className="slot-icon";box.style.setProperty("--tint",color);
+ const img=document.createElement("img");img.alt="Trank";img.src=tex("potion.png");
+ const emoji=document.createElement("span");emoji.className="emoji";emoji.textContent="🧪";
+ img.onerror=()=>{img.style.display="none";emoji.style.display="block"};
+ box.append(img,emoji);const tint=document.createElement("i");tint.className="tint";tint.style.background=color;box.append(tint);return box;
+}
+function drawGrid(){
+ const q=$("search").value.toLowerCase();const list=recipes.filter(r=>(r.name+" "+r.effect).toLowerCase().includes(q));
+ $("count").textContent=list.length+" / 20";$("grid").innerHTML="";
+ list.forEach(r=>{const b=document.createElement("button");b.className="card";b.append(potionNode(r.color));const n=document.createElement("span");n.className="card-name";n.textContent=r.name;b.append(n);b.onclick=()=>openRecipe(r);$("grid").append(b)});
+ if(!list.length)$("grid").innerHTML='<div class="no-results">Kein Trank gefunden.</div>';
+}
+function makeSteps(r){
+ const steps=[{title:"Wasserflasche",text:"Fülle eine Glasflasche mit Wasser und stelle sie unten in den Braustand.",item:"water"}];
+ // Weakness starts directly from a water bottle. Invisibility and other transformed potions use a base potion first.
+ r.chain.forEach((key,i)=>{
+  let title=I[key][0],text=`Gib ${title} oben in den Braustand. Warte, bis der Brauvorgang fertig ist.`;
+  if(key==="wart")text="Gib eine Netherwarze oben in den Braustand. Warte auf den Seltsamen Trank.";
+  if(key==="fermented")text="Gib ein fermentiertes Spinnenauge dazu. Es verwandelt den vorherigen Trank in den gewünschten Trank.";
+  if(key==="redstone")text="Gib Redstone dazu, um die Wirkungsdauer zu verlängern.";
+  if(key==="gunpowder")text="Gib Schwarzpulver dazu. Jetzt ist es ein Wurftrank!";
+  if(key==="carrot"&&r.id.includes("invisibility"))text="Braue zuerst Nachtsicht mit einer goldenen Karotte. Danach kommt das fermentierte Spinnenauge.";
+  steps.push({title:title,text,item:key});
+ });
+ steps.push({title:"Fertig!",text:`Dein ${r.name} ist fertig. ${r.effect}`,item:"stand"});
+ return steps;
+}
+function openRecipe(r){selected=r;step=0;$("overlay").classList.add("open");renderModal()}
+function renderModal(){
+ const s=makeSteps(selected),cur=s[step];
+ $("modalTitle").textContent="Brauanleitung";$("summaryIcon").replaceChildren(potionNode(selected.color));
+ $("summaryName").textContent=selected.name;$("summaryEffect").textContent=selected.effect;
+ $("progress").innerHTML=s.map((_,i)=>`<span class="pip ${i<=step?"done":""}"></span>`).join("");
+ $("stepIcon").replaceChildren(itemNode(cur.item,""));$("stepNumber").textContent=`SCHRITT ${step+1} VON ${s.length}`;
+ $("stepTitle").textContent=cur.title;$("stepText").textContent=cur.text;
+ $("ingredients").innerHTML="";
+ [["water",...selected.chain].filter((v,i,a)=>a.indexOf(v)===i)].flat().forEach(k=>{
+  const el=document.createElement("span");el.className="ingredient";const im=document.createElement("img");im.src=tex(I[k][1]);im.onerror=()=>im.remove();el.append(im,document.createTextNode(I[k][0]));$("ingredients").append(el);
+ });
+ $("tip").textContent=selected.chain.includes("redstone")?"Tipp: Redstone verlängert die Wirkung.":selected.chain.includes("gunpowder")?"Tipp: Wurftränke kannst du auf den Boden oder ein Ziel werfen.":"Tipp: Du kannst bis zu drei Flaschen gleichzeitig brauen.";
+ $("back").disabled=step===0;$("forward").textContent=step===s.length-1?"Schließen":"Weiter →";
+}
+function closeModal(){$("overlay").classList.remove("open")}
+$("search").addEventListener("input",drawGrid);
+$("close").onclick=closeModal;$("overlay").addEventListener("click",e=>{if(e.target===$("overlay"))closeModal()});
+$("back").onclick=()=>{if(step>0){step--;renderModal()}};
+$("forward").onclick=()=>{if(step<makeSteps(selected).length-1){step++;renderModal()}else closeModal()};
+document.addEventListener("keydown",e=>{if(e.key==="Escape")closeModal()});
+drawGrid();
+</script>
+</body></html>
